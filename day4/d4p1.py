@@ -15,6 +15,8 @@ totals = []
 for barcode in barcodes:
     barcode = barcode.strip()
     print(f'Working on {barcode}')
+
+    # Gemini helped identify an off-by-one here, the algorithm was correct
     for wlen in range(1,len(barcode) + 1):
         minwin = list(barcode[:wlen])
         print(f'minwin = {minwin}')
