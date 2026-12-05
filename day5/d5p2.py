@@ -4,6 +4,11 @@
 from itertools import chain, product
 from re import search
 
+# Gemini concurrency assist
+from concurrent.futures import ProcessPoolExecutor
+import os
+WORKERS = 4
+
 screen = []
 token_re_mapper = {
         r'\[(\d+)\]' : lambda val: lambda screen: screen.append(val),
@@ -38,17 +43,37 @@ def tokenizer(rawdata):
 tokenizer(open('d5.test').read())
 
 # Change upper range to 4 to solve Day 1
-program_permutations = chain.from_iterable(product(executors, repeat=r) for r in range(1,11))
+#program_permutations = chain.from_iterable(product(executors, repeat=r) for r in range(1,12))
 
 # Set for unique values we can reach
-values = set()
-for program in program_permutations:
-    screen = ['0']
-    for op in program:
-        backup = screen[:]
-        op[1](screen)
-        if len(screen) > 4:
-            screen = backup
-    values.add(int(''.join(screen) or 0))
+#values = set()
+#for program in program_permutations:
+#    screen = ['0']
+#    for op in program:
+#        backup = screen[:]
+#        op[1](screen)
+#        if len(screen) > 4:
+#            screen = backup
+#    values.add(int(''.join(screen) or 0))
 
-print(f'Sum of program permutation values: {sum(values)}')
+# Gemini concurrency helper
+def run_branch(first_idx):
+    vals = set()
+    first = (executors[first_idx],)
+    for r in range(0, 13):  # 1 + 0..10 = lengths 1..11
+        for rest in product(executors, repeat=r):
+            screen = ['0']
+            for op in first + rest:
+                backup = screen[:]
+                op[1](screen)
+                if len(screen) > 4:
+                    screen = backup
+            vals.add(int(''.join(screen) or 0))
+    return vals
+
+# Gemini concurrency
+if __name__ == '__main__':
+    values = set()
+    with ProcessPoolExecutor(max_workers=WORKERS) as pool:
+        values = set().union(*pool.map(run_branch, range(len(executors))))
+    print(f'Sum of program permutation values: {sum(values)}')
